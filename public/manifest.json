@@ -1,0 +1,22 @@
+{
+  "name": "ServidorIT - Control de Reparaciones",
+  "short_name": "ServidorIT",
+  "description": "App para gestionar reparaciones de PC y laptops",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F3F4F6",
+  "theme_color": "#1E40AF",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
