@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { getDocuments, addDocument, updateDocument, deleteDocument } from '../services/firestoreService';
+import { toast } from '../components/Toast';
+import { SkeletonList } from '../components/Skeleton';
+import EmptyState from '../components/EmptyState';
 
 const categories = [
   { value: 'todos', label: 'Todos' },
@@ -16,6 +19,7 @@ const categories = [
 
 export default function Inventory() {
   const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('todos');
   const [modalOpen, setModalOpen] = useState(false);
@@ -26,17 +30,19 @@ export default function Inventory() {
   const loadItems = async () => {
     const data = await getDocuments('inventory', [], 'name', 'asc');
     setItems(data);
+    setLoading(false);
   };
 
   const handleAdd = async (e) => {
     e.preventDefault();
-    if (!form.name || !form.purchasePrice || !form.salePrice) return alert('Nombre y precios obligatorios');
+    if (!form.name || !form.purchasePrice || !form.salePrice) { toast.warning('Nombre y precios obligatorios'); return; }
     await addDocument('inventory', {
       ...form, quantity: parseInt(form.quantity) || 0, minStock: parseInt(form.minStock) || 2,
       purchasePrice: parseFloat(form.purchasePrice), salePrice: parseFloat(form.salePrice), active: true
     });
     setModalOpen(false);
     setForm({ name: '', category: 'otro', brand: '', quantity: '', minStock: '2', purchasePrice: '', salePrice: '', supplier: '' });
+    toast.success('Repuesto agregado', form.name);
     loadItems();
   };
 
@@ -48,7 +54,11 @@ export default function Inventory() {
   };
 
   const handleDelete = async (id, name) => {
-    if (confirm(`Eliminar "${name}"?`)) { await deleteDocument('inventory', id); loadItems(); }
+    try {
+      await deleteDocument('inventory', id);
+      toast.info('Eliminado', name);
+      loadItems();
+    } catch { toast.error('Error', 'No se pudo eliminar'); }
   };
 
   const filtered = items.filter(i => {
@@ -67,8 +77,16 @@ export default function Inventory() {
         ))}
       </div>
 
-      {filtered.length === 0 ? (
-        <div className="empty-state"><div className="empty-icon">📦</div><div className="empty-text">No hay repuestos</div></div>
+      {loading ? (
+        <SkeletonList count={4} />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon="📦"
+          title={search || filter !== 'todos' ? 'Sin resultados' : 'No hay repuestos'}
+          subtext="Agrega repuestos para usarlos en las reparaciones"
+          actionLabel="Nuevo repuesto"
+          onAction={() => setModalOpen(true)}
+        />
       ) : filtered.map(item => {
         const isLow = item.quantity <= item.minStock;
         return (

@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { auth } from '../services/firebase';
-import { logoutUser } from '../services/authService';
+import { logoutUser, getUserRole } from '../services/authService';
+import { getDocuments } from '../services/firestoreService';
+import WhatsAppFloat from './WhatsAppFloat';
 
 const navItems = [
   { path: '/', icon: '🏠', label: 'Inicio' },
@@ -11,10 +13,44 @@ const navItems = [
   { path: '/invoices', icon: '📄', label: 'Facturas' },
 ];
 
+const countNotifications = async () => {
+  try {
+    const [repairs, inventory] = await Promise.all([getDocuments('repairs'), getDocuments('inventory')]);
+    let count = 0;
+    repairs.forEach(r => {
+      if (['recibido', 'diagnosticado', 'en_progreso'].includes(r.status) && r.entryDate) {
+        const days = Math.ceil((Date.now() - new Date(r.entryDate)) / 86400000);
+        if (days > 3) count += 1;
+      }
+      if (r.status === 'completado') count += 1;
+    });
+    inventory.forEach(i => { if (i.quantity <= i.minStock) count += 1; });
+    return count;
+  } catch {
+    return 0;
+  }
+};
+
 export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
   const user = auth.currentUser;
+  const [role, setRole] = useState('');
+  const [notifCount, setNotifCount] = useState(0);
+
+  useEffect(() => {
+    getUserRole(user?.uid).then(setRole).catch(() => {});
+  }, [user]);
+
+  useEffect(() => {
+    let active = true;
+    countNotifications().then(c => { if (active) setNotifCount(c); });
+    return () => { active = false; };
+  }, [location.pathname]);
+
+  useEffect(() => {
+    document.title = notifCount > 0 ? '(' + notifCount + ') SoporteCerp' : 'SoporteCerp - Reparaciones';
+  }, [notifCount]);
 
   const handleLogout = async () => {
     await logoutUser();
@@ -30,13 +66,25 @@ export default function Layout() {
     <div className="app-layout">
       <header className="app-header">
         <div className="header-top">
-          <div>
-            <div className="header-greeting">Hola, {user?.displayName || 'Tecnico'}</div>
-            <div className="header-date">{new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+          <div className="header-brand" onClick={() => navigate('/')}>
+            <div className="header-logo">🔧</div>
+            <div style={{ minWidth: 0 }}>
+              <div className="header-greeting">
+                {role === 'admin' ? '👑 ' : ''}Hola, {user?.displayName || 'Tecnico'}
+              </div>
+              <div className="header-date">{new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+            </div>
           </div>
           <div className="header-actions">
-            <button className="icon-btn" onClick={() => navigate('/notifications')}>🔔</button>
-            <button className="icon-btn" onClick={handleLogout}>🚪</button>
+            {role === 'admin' && (
+              <button className="icon-btn" onClick={() => navigate('/panel')} aria-label="Panel Premium" title="Panel Premium">👑</button>
+            )}
+            <button className="icon-btn" onClick={() => navigate('/notifications')} aria-label="Notificaciones">
+              🔔
+              {notifCount > 0 && <span className="cart-badge">{notifCount}</span>}
+            </button>
+            <button className="icon-btn" onClick={() => navigate('/profile')} aria-label="Perfil">👤</button>
+            <button className="icon-btn" onClick={handleLogout} aria-label="Cerrar sesion">🚪</button>
           </div>
         </div>
       </header>
@@ -57,6 +105,8 @@ export default function Layout() {
           </button>
         ))}
       </nav>
+
+      <WhatsAppFloat />
     </div>
   );
 }

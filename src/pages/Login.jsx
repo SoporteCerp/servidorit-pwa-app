@@ -20,7 +20,7 @@ export default function Login() {
     try {
       await loginUser(email, password);
       navigate('/');
-    } catch (err) {
+    } catch {
       setError('Credenciales incorrectas');
     } finally {
       setLoading(false);
@@ -32,8 +32,8 @@ export default function Login() {
       <div className="login-box">
         <div className="login-header">
           <div className="login-logo">🔧</div>
-          <h1 className="login-title">ServidorIT</h1>
-          <p className="login-subtitle">Control de Reparaciones</p>
+          <h1 className="login-title">SoporteCerp</h1>
+          <span className="login-badge">💻 Soporte &amp; Reparaciones</span>
         </div>
 
         <form onSubmit={handleSubmit}>

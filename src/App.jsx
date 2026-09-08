@@ -5,6 +5,8 @@ import { auth } from './services/firebase';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Layout from './components/Layout';
+import AdminRoute from './components/AdminRoute';
+import AdminPanel from './pages/AdminPanel';
 import Dashboard from './pages/Dashboard';
 import Clients from './pages/Clients';
 import ClientDetail from './pages/ClientDetail';
@@ -13,6 +15,9 @@ import RepairDetail from './pages/RepairDetail';
 import Inventory from './pages/Inventory';
 import Invoices from './pages/Invoices';
 import Notifications from './pages/Notifications';
+import Profile from './pages/Profile';
+import StoreSettings from './pages/StoreSettings';
+import ToastContainer from './components/Toast';
 import './App.css';
 
 function App() {
@@ -48,10 +53,14 @@ function App() {
             <Route path="/inventory" element={<Inventory />} />
             <Route path="/invoices" element={<Invoices />} />
             <Route path="/notifications" element={<Notifications />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/settings" element={<StoreSettings />} />
+            <Route path="/panel" element={<AdminRoute><AdminPanel /></AdminRoute>} />
             <Route path="*" element={<Navigate to="/" />} />
           </Route>
         )}
       </Routes>
+      <ToastContainer />
     </BrowserRouter>
   );
 }

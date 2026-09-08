@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { getDocuments, addDocument, updateDocument, deleteDocument } from '../services/firestoreService';
+import { getDocuments, updateDocument, deleteDocument } from '../services/firestoreService';
+import { toast } from '../components/Toast';
+import { SkeletonList } from '../components/Skeleton';
+import EmptyState from '../components/EmptyState';
 
 export default function Invoices() {
   const [invoices, setInvoices] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('todos');
   const [paymentModal, setPaymentModal] = useState(false);
@@ -14,10 +18,11 @@ export default function Invoices() {
   const loadData = async () => {
     const data = await getDocuments('invoices', [], 'createdAt', 'desc');
     setInvoices(data);
+    setLoading(false);
   };
 
   const handlePayment = async () => {
-    if (!amount || parseFloat(amount) <= 0) return alert('Monto invalido');
+    if (!amount || parseFloat(amount) <= 0) { toast.warning('Monto invalido'); return; }
     const a = parseFloat(amount);
     const newPaid = (selected.amountPaid || 0) + a;
     await updateDocument('invoices', selected.id, {
@@ -27,11 +32,16 @@ export default function Invoices() {
     setPaymentModal(false);
     setSelected(null);
     setAmount('');
+    toast.success('Pago registrado', '$' + a.toFixed(2));
     loadData();
   };
 
   const handleDelete = async (id, number) => {
-    if (confirm(`Eliminar factura ${number}?`)) { await deleteDocument('invoices', id); loadData(); }
+    try {
+      await deleteDocument('invoices', id);
+      toast.info('Eliminada', number);
+      loadData();
+    } catch { toast.error('Error', 'No se pudo eliminar'); }
   };
 
   const statusColor = { pendiente: '#F59E0B', parcial: '#3B82F6', pagado: '#10B981' };
@@ -54,8 +64,14 @@ export default function Invoices() {
         ))}
       </div>
 
-      {filtered.length === 0 ? (
-        <div className="empty-state"><div className="empty-icon">📄</div><div className="empty-text">No hay facturas</div></div>
+      {loading ? (
+        <SkeletonList count={4} />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon="📄"
+          title={search || filter !== 'todos' ? 'Sin resultados' : 'No hay facturas'}
+          subtext="Las facturas aparecen aqui cuando se entregan las reparaciones"
+        />
       ) : filtered.map(inv => (
         <div key={inv.id} className="invoice-card" onContextMenu={() => handleDelete(inv.id, inv.invoiceNumber)}>
           <div className="invoice-header">

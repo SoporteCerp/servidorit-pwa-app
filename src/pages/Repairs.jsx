@@ -1,12 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { getDocuments, addDocument, deleteDocument } from '../services/firestoreService';
+import { toast } from '../components/Toast';
+import { SkeletonList } from '../components/Skeleton';
+import EmptyState from '../components/EmptyState';
 
 export default function Repairs() {
   const navigate = useNavigate();
   const location = useLocation();
   const [repairs, setRepairs] = useState([]);
   const [clients, setClients] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('todos');
   const [modalOpen, setModalOpen] = useState(false);
@@ -23,11 +27,12 @@ export default function Repairs() {
     const [r, c] = await Promise.all([getDocuments('repairs'), getDocuments('clients')]);
     setRepairs(r);
     setClients(c);
+    setLoading(false);
   };
 
   const handleAdd = async (e) => {
     e.preventDefault();
-    if (!form.clientId || !form.problemDescription) return alert('Cliente y problema obligatorios');
+    if (!form.clientId || !form.problemDescription) { toast.warning('Cliente y problema obligatorios'); return; }
     const ticket = `REP-${String(repairs.length + 1).padStart(5, '0')}`;
     await addDocument('repairs', {
       ...form, ticketNumber: ticket, status: 'recibido', priority: 'media',
@@ -36,11 +41,16 @@ export default function Repairs() {
     });
     setModalOpen(false);
     setForm({ clientId: '', deviceType: 'laptop', brand: '', model: '', problemDescription: '' });
+    toast.success('Reparacion creada', ticket);
     loadData();
   };
 
   const handleDelete = async (id, ticket) => {
-    if (confirm(`Eliminar ${ticket}?`)) { await deleteDocument('repairs', id); loadData(); }
+    try {
+      await deleteDocument('repairs', id);
+      toast.info('Eliminada', ticket);
+      loadData();
+    } catch { toast.error('Error', 'No se pudo eliminar'); }
   };
 
   const filtered = repairs.filter(r => {
@@ -63,8 +73,16 @@ export default function Repairs() {
         ))}
       </div>
 
-      {filtered.length === 0 ? (
-        <div className="empty-state"><div className="empty-icon">🔧</div><div className="empty-text">No hay reparaciones</div></div>
+      {loading ? (
+        <SkeletonList count={4} />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon="🔧"
+          title={search || filter !== 'todos' ? 'Sin resultados' : 'No hay reparaciones'}
+          subtext="Registra la primera reparacion del dia"
+          actionLabel="Nueva reparacion"
+          onAction={() => setModalOpen(true)}
+        />
       ) : filtered.map(r => (
         <div key={r.id} className="repair-card" onClick={() => navigate(`/repairs/${r.id}`)} onContextMenu={() => handleDelete(r.id, r.ticketNumber)}>
           <div className="repair-header">

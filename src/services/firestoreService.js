@@ -1,5 +1,5 @@
 import { 
-  collection, addDoc, updateDoc, deleteDoc, doc, 
+  collection, addDoc, setDoc, updateDoc, deleteDoc, doc, 
   getDocs, getDoc, query, where, orderBy, limit, serverTimestamp 
 } from 'firebase/firestore';
 import { db } from './firebase';
@@ -11,6 +11,19 @@ export const addDocument = async (collectionName, data) => {
     updatedAt: serverTimestamp()
   });
   return docRef.id;
+};
+
+export const getDocument = async (collectionName, docId) => {
+  const snap = await getDoc(doc(db, collectionName, docId));
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+};
+
+export const setDocument = async (collectionName, docId, data) => {
+  await setDoc(doc(db, collectionName, docId), {
+    ...data,
+    updatedAt: serverTimestamp()
+  }, { merge: true });
+  return docId;
 };
 
 export const updateDocument = async (collectionName, docId, data) => {

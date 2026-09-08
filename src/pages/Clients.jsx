@@ -1,11 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { getDocuments, addDocument, deleteDocument } from '../services/firestoreService';
+import { toast } from '../components/Toast';
+import { SkeletonList } from '../components/Skeleton';
+import EmptyState from '../components/EmptyState';
 
 export default function Clients() {
   const navigate = useNavigate();
   const location = useLocation();
   const [clients, setClients] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '', email: '', address: '' });
@@ -18,22 +22,25 @@ export default function Clients() {
   const loadClients = async () => {
     const data = await getDocuments('clients', [], 'name', 'asc');
     setClients(data);
+    setLoading(false);
   };
 
   const handleAdd = async (e) => {
     e.preventDefault();
-    if (!form.name || !form.phone) return alert('Nombre y telefono obligatorios');
+    if (!form.name || !form.phone) { toast.warning('Nombre y telefono obligatorios'); return; }
     await addDocument('clients', { ...form, totalRepairs: 0, totalSpent: 0 });
     setModalOpen(false);
     setForm({ name: '', phone: '', email: '', address: '' });
+    toast.success('Cliente creado', form.name);
     loadClients();
   };
 
   const handleDelete = async (id, name) => {
-    if (confirm(`Eliminar cliente "${name}"?`)) {
+    try {
       await deleteDocument('clients', id);
+      toast.info('Eliminado', name);
       loadClients();
-    }
+    } catch { toast.error('Error', 'No se pudo eliminar'); }
   };
 
   const filtered = clients.filter(c =>
@@ -45,11 +52,16 @@ export default function Clients() {
     <>
       <input className="search-bar" placeholder="Buscar por nombre o telefono..." value={search} onChange={e => setSearch(e.target.value)} />
 
-      {filtered.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-icon">👥</div>
-          <div className="empty-text">No hay clientes</div>
-        </div>
+      {loading ? (
+        <SkeletonList count={4} />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon="👥"
+          title={search ? 'Sin resultados' : 'No hay clientes'}
+          subtext="Agrega tu primer cliente para empezar a registrar reparaciones"
+          actionLabel="Nuevo cliente"
+          onAction={() => setModalOpen(true)}
+        />
       ) : filtered.map(c => (
         <div key={c.id} className="list-item" onClick={() => navigate(`/clients/${c.id}`)} onContextMenu={() => handleDelete(c.id, c.name)}>
           <div className="avatar">{c.name?.charAt(0).toUpperCase()}</div>
