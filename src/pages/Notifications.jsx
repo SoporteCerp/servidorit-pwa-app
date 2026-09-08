@@ -9,8 +9,9 @@ export default function Notifications() {
   useEffect(() => { loadNotifications(); }, []);
 
   const loadNotifications = async () => {
-    const [repairs, inventory] = await Promise.all([getDocuments('repairs'), getDocuments('inventory')]);
-    const list = [];
+    try {
+      const [repairs, inventory] = await Promise.all([getDocuments('repairs'), getDocuments('inventory')]);
+      const list = [];
 
     repairs.forEach(r => {
       if (['recibido', 'diagnosticado', 'en_progreso'].includes(r.status)) {
@@ -32,7 +33,10 @@ export default function Notifications() {
     });
 
     list.sort((a, b) => { const o = { urgent: 0, high: 1, medium: 2, low: 3 }; return (o[a.priority] || 3) - (o[b.priority] || 3); });
-    setNotifications(list);
+      setNotifications(list);
+    } catch (e) {
+      console.error('Error cargando notificaciones', e);
+    }
   };
 
   const icons = { urgent: '🚨', high: '⚠️', medium: 'ℹ️', low: '✅' };

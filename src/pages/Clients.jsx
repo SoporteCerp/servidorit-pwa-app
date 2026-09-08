@@ -20,9 +20,15 @@ export default function Clients() {
   }, [location.state]);
 
   const loadClients = async () => {
-    const data = await getDocuments('clients', [], 'name', 'asc');
-    setClients(data);
-    setLoading(false);
+    try {
+      const data = await getDocuments('clients', [], 'name', 'asc');
+      setClients(data);
+    } catch (e) {
+      console.error('Error cargando clientes', e);
+      toast.error('Error', 'No se pudieron cargar los clientes');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleAdd = async (e) => {

@@ -24,10 +24,16 @@ export default function Repairs() {
   }, [location.state]);
 
   const loadData = async () => {
-    const [r, c] = await Promise.all([getDocuments('repairs'), getDocuments('clients')]);
-    setRepairs(r);
-    setClients(c);
-    setLoading(false);
+    try {
+      const [r, c] = await Promise.all([getDocuments('repairs'), getDocuments('clients')]);
+      setRepairs(r);
+      setClients(c);
+    } catch (e) {
+      console.error('Error cargando reparaciones', e);
+      toast.error('Error', 'No se pudieron cargar las reparaciones');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleAdd = async (e) => {

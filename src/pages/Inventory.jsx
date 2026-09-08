@@ -28,9 +28,15 @@ export default function Inventory() {
   useEffect(() => { loadItems(); }, []);
 
   const loadItems = async () => {
-    const data = await getDocuments('inventory', [], 'name', 'asc');
-    setItems(data);
-    setLoading(false);
+    try {
+      const data = await getDocuments('inventory', [], 'name', 'asc');
+      setItems(data);
+    } catch (e) {
+      console.error('Error cargando inventario', e);
+      toast.error('Error', 'No se pudo cargar el inventario');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleAdd = async (e) => {

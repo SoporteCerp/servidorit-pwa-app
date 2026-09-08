@@ -16,9 +16,15 @@ export default function Invoices() {
   useEffect(() => { loadData(); }, []);
 
   const loadData = async () => {
-    const data = await getDocuments('invoices', [], 'createdAt', 'desc');
-    setInvoices(data);
-    setLoading(false);
+    try {
+      const data = await getDocuments('invoices', [], 'createdAt', 'desc');
+      setInvoices(data);
+    } catch (e) {
+      console.error('Error cargando facturas', e);
+      toast.error('Error', 'No se pudieron cargar las facturas');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handlePayment = async () => {
